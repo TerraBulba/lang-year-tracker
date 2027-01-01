@@ -1,0 +1,1760 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-accent="pink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Марафон языков — трекер прогресса</title>
+<style>
+:root{
+  --bg:#0f0d17; --surface:rgba(255,255,255,.055); --surface-strong:rgba(255,255,255,.09);
+  --stroke:rgba(255,255,255,.09); --text:#f4f0fa; --muted:#a79fbb;
+  --shadow:rgba(0,0,0,.3);
+}
+html[data-theme="midnight"]{--bg:#070b18;--surface:rgba(96,130,220,.10);--surface-strong:rgba(96,130,220,.16);--stroke:rgba(140,170,255,.14);--text:#eaf0ff;--muted:#8fa0c8;--shadow:rgba(0,0,20,.45)}
+html[data-theme="light"]{--bg:#f6f4fb;--surface:rgba(255,255,255,.75);--surface-strong:rgba(255,255,255,.95);--stroke:rgba(30,20,60,.10);--text:#221d33;--muted:#6d6480;--shadow:rgba(60,40,110,.12)}
+html[data-accent="pink"]{--a1:#e8567c;--a2:#a86ee8}
+html[data-accent="purple"]{--a1:#a05cf0;--a2:#5b8cf7}
+html[data-accent="blue"]{--a1:#3f8ef7;--a2:#2fc5d8}
+html[data-accent="green"]{--a1:#2fbf8f;--a2:#7bd85f}
+html[data-accent="orange"]{--a1:#f78c3f;--a2:#f5c04a}
+:root{
+  --accent:var(--a1);
+  --accent-grad:linear-gradient(120deg,var(--a1),var(--a2));
+  --radius:14px; --content:940px;
+  --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:40px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  line-height:1.55; min-height:100vh; -webkit-font-smoothing:antialiased;
+  transition:background .5s ease, color .3s ease;
+}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bgglow{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(1100px 700px at 15% -10%, color-mix(in srgb,var(--a2) 18%,transparent), transparent 60%),
+   radial-gradient(900px 600px at 90% 0%, color-mix(in srgb,var(--a1) 14%,transparent), transparent 55%);
+  animation:glowmove 14s ease-in-out infinite alternate;
+}
+@keyframes glowmove{from{opacity:.7;transform:translateY(0)}to{opacity:1;transform:translateY(-14px)}}
+#welcome,#app,footer{position:relative;z-index:1}
+.glass{background:var(--surface);border:1px solid var(--stroke);border-radius:var(--radius);backdrop-filter:blur(10px)}
+main{max-width:var(--content);margin:0 auto;padding:var(--sp-2) var(--sp-2) var(--sp-4)}
+h1{font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;letter-spacing:-.02em;display:inline-block;
+   background:var(--accent-grad);background-size:200% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;
+   animation:shimmer 7s ease-in-out infinite alternate}
+@keyframes shimmer{from{background-position:0% 50%}to{background-position:100% 50%}}
+h2{font-size:1.1rem;font-weight:700}
+.lead{color:var(--muted);margin-top:6px;max-width:64ch;font-size:.95rem}
+.fade-in{animation:fadeUp .5s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 20px;font-size:.95rem;
+  background:var(--accent-grad);color:#fff;font-weight:600;
+  box-shadow:0 4px 18px var(--shadow);box-shadow:0 4px 18px color-mix(in srgb,var(--a1) 35%,transparent);
+  transition:transform .12s, box-shadow .2s, filter .2s;}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+button.ghost{background:var(--surface-strong);color:var(--muted);box-shadow:none;border:1px solid var(--stroke)}
+button:focus-visible,.cell:focus-visible,input:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+input{background:rgba(0,0,0,.25);border:1px solid var(--stroke);color:var(--text);border-radius:10px;padding:10px 14px;font-size:.95rem;font-family:inherit;width:100%}
+html[data-theme="light"] input{background:#fff}
+input:focus{outline:2px solid var(--a1);outline-offset:1px}
+label{font-size:.85rem;color:var(--muted)}
+.hidden{display:none!important}
+
+/* ---------- welcome ---------- */
+#welcome{max-width:600px;margin:5vh auto;padding:var(--sp-2)}
+.hero{text-align:center;margin-bottom:var(--sp-3)}
+.hero .kicker{color:var(--muted);font-size:.85rem;letter-spacing:.2em;text-transform:uppercase}
+.hero p{color:var(--muted);margin-top:8px}
+.auth-card{padding:var(--sp-3);transition:transform .25s ease}
+@keyframes cardPulse{0%{opacity:.55;transform:translateY(6px) scale(.99)}100%{opacity:1;transform:none}}
+.auth-card.pulse{animation:cardPulse .3s ease}
+.auth-tabs{display:flex;gap:6px;margin-bottom:var(--sp-2)}
+.auth-tabs button{flex:1;box-shadow:none;border-radius:10px;padding:9px;transition:background .25s,color .25s,box-shadow .25s}
+.auth-tabs button:not(.active){background:transparent;color:var(--muted);border:1px solid var(--stroke)}
+.auth-tabs button.active{background:var(--accent-grad);box-shadow:0 4px 16px color-mix(in srgb,var(--a1) 35%,transparent)}
+.auth-card input{margin-bottom:10px}
+.auth-err{color:var(--a1);font-size:.85rem;min-height:1.4em;margin-bottom:6px}
+.pick-label{display:block;margin:var(--sp-2) 0 var(--sp-1);color:var(--text);font-weight:600}
+.lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:230px;overflow-y:auto;padding:2px}
+.lang-card{padding:10px 6px;text-align:center;cursor:pointer;user-select:none;background:rgba(0,0,0,.18);
+  border:1px solid var(--stroke);border-radius:12px;transition:border-color .2s,transform .15s,background .2s}
+html[data-theme="light"] .lang-card{background:#fff}
+.lang-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--a1) 55%,transparent)}
+.lang-card .hi{font-size:1.1rem;display:block;margin-bottom:3px}
+.lang-card .nm{font-size:.76rem;color:var(--muted)}
+.lang-card.sel{border-color:var(--a1);background:linear-gradient(160deg,color-mix(in srgb,var(--a1) 20%,transparent),color-mix(in srgb,var(--a2) 14%,transparent))}
+.lang-card.sel .nm{color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 14px;border-radius:999px;background:rgba(0,0,0,.2);border:1px solid var(--stroke);color:var(--muted);font-size:.85rem;cursor:pointer;transition:all .18s;font-family:inherit}
+html[data-theme="light"] .chip{background:#fff}
+.chip:hover{transform:translateY(-2px)}
+.chip.sel{background:var(--accent-grad);color:#fff;border-color:transparent;box-shadow:0 4px 14px color-mix(in srgb,var(--a1) 40%,transparent)}
+.pick-hint{color:var(--muted);font-size:.8rem;margin-top:8px}
+#welcome .cta{width:100%;margin-top:var(--sp-2)}
+
+/* ---------- app ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:10px 0 var(--sp-2);flex-wrap:wrap}
+.userbox{display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;flex:none;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.userbox .uname{font-weight:600}
+.userbox .sub{color:var(--muted);font-size:.78rem}
+.badge-admin{font-size:.7rem;padding:2px 8px;border-radius:999px;background:linear-gradient(120deg,#ffd166,#ff9f43);color:#3a2400;font-weight:700;margin-left:6px}
+.userbox .btns{display:flex;gap:6px;align-items:center}
+.userbox .btns button{padding:8px 13px;font-size:.85rem}
+.iconbtn{padding:8px 10px!important;font-size:1rem!important;line-height:1}
+.themepanel{position:absolute;right:0;top:52px;padding:12px;z-index:50;min-width:210px;animation:fadeUp .2s ease}
+.themepanel .row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.themepanel .row b{font-size:.8rem;color:var(--muted);min-width:52px}
+.sw{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .12s,border-color .15s}
+.sw:hover{transform:scale(1.15)}
+.sw.sel{border-color:var(--text)}
+.sw.t-dark{background:linear-gradient(135deg,#1c1826,#3a3050)}
+.sw.t-midnight{background:linear-gradient(135deg,#0a1230,#233a70)}
+.sw.t-light{background:linear-gradient(135deg,#fdfcff,#e6e1f5);border:1px solid var(--stroke)}
+.sw.a-pink{background:linear-gradient(135deg,#e8567c,#a86ee8)}
+.sw.a-purple{background:linear-gradient(135deg,#a05cf0,#5b8cf7)}
+.sw.a-blue{background:linear-gradient(135deg,#3f8ef7,#2fc5d8)}
+.sw.a-green{background:linear-gradient(135deg,#2fbf8f,#7bd85f)}
+.sw.a-orange{background:linear-gradient(135deg,#f78c3f,#f5c04a)}
+.langs{display:flex;flex-wrap:wrap;gap:8px;margin:var(--sp-2) 0;align-items:center}
+.lang-tab{background:var(--surface);color:var(--muted);border:1px solid var(--stroke);border-radius:999px;padding:7px 16px;font-size:.9rem;transition:color .15s,border-color .15s,transform .12s,background .25s}
+.lang-tab:hover{transform:translateY(-1px)}
+.lang-tab.active{background:var(--accent-grad);color:#fff;border-color:transparent;box-shadow:0 4px 16px color-mix(in srgb,var(--a1) 30%,transparent)}
+.lang-tab .x{margin-left:8px;opacity:.6;padding:0 2px}
+.lang-tab .x:hover{opacity:1;color:#ffb3c4}
+.lang-add{background:transparent;color:var(--muted);border:1px dashed var(--stroke);box-shadow:none}
+.stats{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) 0}
+.stat{padding:12px 18px;min-width:105px;position:relative;overflow:hidden}
+.stat b{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums;font-weight:800}
+.stat span.lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.stat .flame{position:absolute;top:8px;right:10px;font-size:1rem;opacity:0;transition:opacity .3s}
+.stat .flame.on{opacity:1;animation:flick 1.2s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(1.15) rotate(-4deg)}}
+.bar{height:8px;border-radius:4px;background:rgba(0,0,0,.3);margin:var(--sp-1) 0;overflow:hidden}
+html[data-theme="light"] .bar{background:rgba(0,0,0,.08)}
+.bar i{display:block;height:100%;background:var(--accent-grad);background-size:200% 100%;width:0%;transition:width .6s cubic-bezier(.2,.8,.2,1);animation:shimmer 5s linear infinite alternate}
+.goal{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.95rem;margin:var(--sp-2) 0;flex-wrap:wrap}
+.goal input{width:76px;padding:6px 10px}
+
+/* лента недель марафона */
+.weeks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:var(--sp-1) 0 var(--sp-2)}
+.wseg{padding:7px 2px;border-radius:8px;text-align:center;cursor:pointer;background:rgba(0,0,0,.25);border:1px solid transparent;transition:transform .12s,border-color .15s}
+html[data-theme="light"] .wseg{background:rgba(255,255,255,.8)}
+.wseg:hover{transform:translateY(-2px)}
+.wseg .n{font-size:.66rem;color:var(--muted);display:block}
+.wseg .v{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.wseg.cur{border-color:var(--a1)}
+.wseg .v.hot{color:var(--a1)}
+.wseg.full .v{color:var(--a2)}
+
+/* календарь-книга */
+.month-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:var(--sp-2)}
+.month-head h2{font-size:1.25rem}
+.navbtns{display:flex;gap:6px}
+.navbtns button{padding:8px 14px;font-size:1rem;line-height:1}
+.page-wrap{perspective:1500px;padding:2px}
+.page{background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+  border:1px solid var(--stroke);border-radius:16px;padding:var(--sp-2);
+  transition:transform .42s cubic-bezier(.3,.7,.3,1), opacity .42s ease, box-shadow .42s;
+  transform-style:preserve-3d;will-change:transform,opacity;position:relative}
+html[data-theme="light"] .page{background:#fff}
+.page.turn-next{transform:rotateY(-72deg) translateX(26px) scale(.96);opacity:0;transform-origin:left center;box-shadow:30px 0 60px var(--shadow)}
+.page.turn-prev{transform:rotateY(72deg) translateX(-26px) scale(.96);opacity:0;transform-origin:right center;box-shadow:-30px 0 60px var(--shadow)}
+.page.enter-next{transform:rotateY(72deg) translateX(-26px) scale(.96);opacity:0;transform-origin:right center}
+.page.enter-prev{transform:rotateY(-72deg) translateX(26px) scale(.96);opacity:0;transform-origin:left center}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mgrid .hd{font-size:.68rem;color:var(--muted);text-align:center;padding:2px 0;text-transform:uppercase;letter-spacing:.06em}
+.cell{aspect-ratio:1;border-radius:10px;background:var(--surface-strong);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums;
+  cursor:pointer;transition:transform .1s, box-shadow .15s, background .2s;position:relative}
+.cell:hover{transform:scale(1.12);z-index:2;box-shadow:0 0 14px color-mix(in srgb,var(--a1) 55%,transparent)}
+.cell.done{background:var(--accent-grad);color:#fff}
+.cell.draft{background:linear-gradient(160deg,color-mix(in srgb,var(--a1) 40%,transparent),color-mix(in srgb,var(--a2) 40%,transparent))}
+.cell.today{outline:2px solid var(--text);outline-offset:2px}
+.cell.future{opacity:.45;cursor:default;font-weight:400}
+.cell.future:hover{transform:none;box-shadow:none}
+.cell.out{opacity:.22;cursor:default;font-weight:400}
+.cell.out:hover{transform:none;box-shadow:none}
+.cell.blank{background:transparent;cursor:default}
+.cell.blank:hover{transform:none;box-shadow:none}
+.mfoot{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:var(--sp-2);flex-wrap:wrap;gap:6px}
+.motiv{margin-top:var(--sp-2);color:var(--muted);font-size:.98rem}
+.motiv .jp-big{color:var(--a1);font-size:1.25rem;font-weight:700}
+.motiv .tr{color:var(--muted);font-size:.85rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0;align-items:center}
+#tip{position:fixed;pointer-events:none;background:rgba(8,6,14,.92);color:#fff;padding:6px 12px;border-radius:8px;font-size:.8rem;opacity:0;transition:opacity .12s;z-index:60;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--stroke)}
+details{margin-top:var(--sp-2);color:var(--muted);font-size:.85rem}
+details summary{cursor:pointer;color:var(--text)}
+footer{color:var(--muted);font-size:.85rem;padding:var(--sp-3);text-align:center}
+footer .jp-big{color:var(--a1);font-weight:700}
+
+/* модалки */
+.modal{position:fixed;inset:0;background:rgba(5,4,10,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:30;padding:var(--sp-2)}
+html[data-theme="light"] .modal{background:rgba(60,50,90,.35)}
+.modal.hidden{display:none}
+.modal-box{background:rgba(30,26,44,.97);border:1px solid var(--stroke);border-radius:16px;padding:var(--sp-3);width:min(480px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px var(--shadow)}
+html[data-theme="light"] .modal-box{background:#fff}
+.modal-box .sub{color:var(--muted);font-size:.85rem;margin-bottom:var(--sp-2)}
+.word-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.word-row .n{color:var(--muted);font-size:.8rem;width:14px;text-align:right}
+.word-row input{flex:1}
+.word-row .st{width:22px;text-align:center;font-size:.95rem;flex:none;opacity:.85}
+.st.ok{color:#4fd1a5}
+.st.miss{color:#ff7a8a}
+.st.check{color:var(--muted);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.st.none{color:var(--muted);opacity:.4}
+#m-min{max-width:130px;margin-bottom:var(--sp-2)}
+#m-hint{color:var(--a1);font-size:.85rem;min-height:1.3em;margin-bottom:var(--sp-2)}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* админка */
+.adm-section{margin-bottom:var(--sp-3)}
+.adm-section h3{font-size:.95rem;margin-bottom:8px}
+.timebox{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.timebox button{padding:8px 12px;font-size:.85rem}
+.timebox input{width:150px;padding:7px 10px}
+.sim-note{font-size:.8rem;color:var(--muted);margin-top:6px}
+.sim-note b{color:var(--text)}
+.urec{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);margin-bottom:6px;font-size:.9rem}
+html[data-theme="light"] .urec{background:#f2eff9}
+.urec .meta{color:var(--muted);font-size:.8rem}
+.urec button{padding:6px 12px;font-size:.8rem}
+.dbrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dbrow .filelabel{border-radius:12px;padding:8px 14px;cursor:pointer;display:inline-block;border:1px solid var(--stroke);color:var(--muted);font-size:.85rem}
+.dbrow input[type=file]{display:none}
+.mlen-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+
+/* конфетти */
+.confetti{position:fixed;pointer-events:none;z-index:70;width:9px;height:9px;border-radius:2px;animation:fall .9s ease-out forwards}
+@keyframes fall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}}
+
+@media (max-width:640px){
+  main{padding:var(--sp-2) var(--sp-1) var(--sp-3)}
+  .cell{font-size:.8rem}
+  .weeks{grid-template-columns:repeat(7,1fr)}
+  .wseg .n{font-size:.55rem}
+}
+@media print{
+  body{background:#fff;color:#000}
+  .toolbar,#tip,.langs,.modal,details,.topbar,#welcome,.navbtns,#bgglow,#fx,#app{display:none}
+  #print-report{display:block;font-family:"Times New Roman",serif;color:#000}
+  #print-report h1{font-size:16pt;text-align:center;margin:0 0 10pt}
+  #print-report h2{font-size:13pt;margin:14pt 0 6pt}
+  #print-report .rm{font-size:11pt;margin:2pt 0}
+  #print-report .rt{width:100%;border-collapse:collapse;margin:6pt 0}
+  #print-report .rt th,#print-report .rt td{border:1px solid #000;padding:4pt 6pt;font-size:11pt;text-align:left}
+  #print-report .rw li{font-size:11pt;margin:0 0 2pt}
+  #print-report .pf{font-size:9pt;color:#444;margin-top:16pt;text-align:center}
+}
+.wgo{color:var(--a1);text-decoration:none;font-size:.85rem;padding:0 3px}
+.wgo.off{opacity:.25;pointer-events:none}
+.wgo:hover{text-decoration:underline}
+.wdx{border:none;background:none;color:var(--muted);cursor:pointer;font-size:1.05rem;line-height:1;padding:0 2px}
+.wdx:hover{color:var(--a2)}
+#words-box{max-height:58vh;overflow-y:auto;padding-right:2px}
+.word-row input{padding:9px 10px;font-size:1.02rem;min-width:0}
+.vlist{max-height:46vh;overflow-y:auto;margin-top:10px}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(128,128,128,.12)}
+.vrow+.vrow{margin-top:6px}
+.vrow .meta{color:var(--muted);font-size:.8rem;font-weight:400}
+.vrow b{font-size:.95rem}
+#v-search{width:100%;margin-top:8px}
+.t-word{font-size:2.1rem;font-weight:800;text-align:center;margin:16px 0;letter-spacing:.5px}
+/* --- анимации кнопок, модалок и переходов (v6) --- */
+button{transition:transform .16s ease, box-shadow .25s ease, background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.97)}
+button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+#m-save:hover,#btn-today:hover,#lang-add:hover{box-shadow:0 8px 26px -10px var(--a2)}
+.modal{transition:opacity .18s ease}
+.modal:not(.hidden) .modal-box{animation:mpop .32s cubic-bezier(.2,.9,.35,1.3) both}
+.modal.closing{opacity:0}
+.modal.closing .modal-box{transform:scale(.96);transition:transform .18s ease}
+@keyframes mpop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+.bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.lang-card{animation:lcard .45s ease both}
+@keyframes lcard{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.lang-tab{transition:transform .18s ease, box-shadow .25s ease, background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease}
+.cell.done{animation:stamp .45s cubic-bezier(.2,.8,.3,1.4)}
+@keyframes stamp{0%{transform:scale(.55)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cell{will-change:transform}
+.drill-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:20px 0 14px;min-height:2.6em}
+.dch{font-size:2.1rem;font-weight:800;letter-spacing:.5px;line-height:1.2}
+.dslot{width:1.35em;font-size:2.1rem;font-weight:800;text-align:center;background:transparent;color:inherit;border:none;border-bottom:3px solid var(--a1);border-radius:4px 4px 0 0;padding:0 0 2px;margin:0 3px;outline:none;transition:border-color .2s ease, color .2s ease}
+.dslot:focus{border-bottom-color:var(--a2)}
+.dslot.good{color:#4fd1a5;border-bottom-color:#4fd1a5}
+.dslot.bad{color:#ff7a8a;border-bottom-color:#ff7a8a}
+.drill-line.win{animation:mpop .35s ease}
+.drill-line.fail{animation:dshake .4s ease}
+@keyframes dshake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.erow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(128,128,128,.12)}
+.erow+.erow{margin-top:6px}
+.erow .meta{color:var(--muted);font-size:.8rem}
+/* --- Pro: подписка и платные функции (v9) --- */
+#btn-pro{border-color:rgba(255,200,90,.45);color:var(--a1);font-weight:700;letter-spacing:.3px}
+#btn-pro.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-color:transparent}
+.plans{display:flex;gap:10px;margin:14px 0 10px;flex-wrap:wrap}
+.plan{flex:1 1 150px;border:1px solid rgba(128,128,128,.3);border-radius:14px;padding:16px 12px 12px;text-align:center;position:relative}
+.plan.best{border-color:var(--a1)}
+.plan .pn{font-weight:800;margin-bottom:6px}
+.plan .pp{font-size:1.45rem;font-weight:800;color:var(--a1)}
+.plan .pf{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.35}
+.plan .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--a1);color:#fff;font-size:.62rem;padding:2px 8px;border-radius:8px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+#p-status{margin:6px 0 2px}
+.xchart{display:flex;align-items:flex-end;gap:10px;height:190px;padding:10px 4px 0;overflow-x:auto}
+.xcol{flex:0 0 46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.xbar{width:100%;max-width:36px;min-height:5px;background:linear-gradient(180deg,var(--a1),var(--a2));border-radius:8px 8px 3px 3px;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.xlbl{margin-top:6px;color:var(--muted);font-size:.72rem;white-space:nowrap}
+.xval{font-weight:700;font-size:.82rem;margin-top:2px}
+.elist{max-height:44vh;overflow-y:auto;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="bgglow" aria-hidden="true"></div>
+
+<!-- ЭКРАН ВХОДА -->
+<section id="welcome" class="fade-in">
+  <div class="hero">
+    <div class="kicker">марафон · 30 языков · словарная проверка</div>
+    <div id="ver-line" style="color:var(--muted);font-size:.8rem;margin-top:4px">проверка скрипта…</div>
+    <h1>Марафон языков</h1>
+    <p>Выбери язык и длину марафона, отмечай дни занятий и записывай сколько угодно новых слов — сайт проверит их в словаре. Данные хранятся локально в браузере. Pro добавляет отчёт в PDF, статистику по месяцам и разбор ошибок тренажёра.</p>
+  </div>
+  <div class="auth-card glass">
+    <div class="auth-tabs">
+      <button type="button" id="tab-login" class="active">Вход</button>
+      <button type="button" id="tab-signup">Регистрация</button>
+    </div>
+    <p class="auth-err" id="auth-err"></p>
+    <form id="auth-form" autocomplete="off">
+      <label for="a-name">Имя</label>
+      <input id="a-name" type="text" maxlength="30" placeholder="Твоё имя" required>
+      <label for="a-pass" style="display:block;margin-top:8px">Пароль</label>
+      <input id="a-pass" type="password" maxlength="64" placeholder="Пароль" required>
+      <div id="pick-block">
+        <span class="pick-label" id="pick-label">Какой язык учишь?</span>
+        <div class="lang-grid" id="pick-grid"></div>
+        <div id="len-block">
+          <span class="pick-label" id="len-label">Длина марафона</span>
+          <div class="chips" id="len-chips"></div>
+        </div>
+        <p class="pick-hint" id="pick-hint">Выбери язык и длительность — другие языки можно будет добавить позже кнопкой «+ язык».</p>
+      </div>
+      <button type="submit" class="cta" id="auth-btn">Начать</button>
+    </form>
+  </div>
+</section>
+
+<!-- ЭКРАН ПРИЛОЖЕНИЯ -->
+<div id="app" class="hidden">
+  <main>
+    <div class="topbar">
+      <h1>Марафон языков</h1>
+      <div class="userbox" style="position:relative">
+        <div class="avatar" id="avatar"></div>
+        <div>
+          <div class="uname"><span id="uname"></span><span class="badge-admin hidden" id="badge-admin">админ</span></div>
+          <div class="sub">локальный профиль</div>
+        </div>
+        <div class="btns">
+          <button type="button" class="ghost iconbtn" id="btn-theme" aria-label="Тема и цвет" title="Тема и цвет">◐</button>
+          <div class="themepanel glass hidden" id="themepanel">
+            <div class="row"><b>Тема</b>
+              <span class="sw t-dark" data-theme="dark" title="Тёмная"></span>
+              <span class="sw t-midnight" data-theme="midnight" title="Полночь"></span>
+              <span class="sw t-light" data-theme="light" title="Светлая"></span>
+            </div>
+            <div class="row" style="margin-bottom:0"><b>Цвет</b>
+              <span class="sw a-pink" data-accent="pink"></span>
+              <span class="sw a-purple" data-accent="purple"></span>
+              <span class="sw a-blue" data-accent="blue"></span>
+              <span class="sw a-green" data-accent="green"></span>
+              <span class="sw a-orange" data-accent="orange"></span>
+            </div>
+          </div>
+          <button type="button" class="ghost" id="btn-pro" title="Подписка Pro">Pro</button>
+          <button type="button" class="ghost hidden" id="btn-admin">Админка</button>
+          <button type="button" class="ghost" id="btn-logout">Выйти</button>
+        </div>
+      </div>
+    </div>
+    <p class="lead">Открывай дни кликом: отметка занятия, минуты и любое количество новых слов со словарной проверкой. Листай месяцы, копи словарь, гоняй его в тренажёре — всё для каждого языка отдельно.</p>
+    <div class="langs" id="langs" aria-label="Языки"></div>
+
+    <section class="stats" aria-label="Статистика">
+      <div class="stat glass"><b id="s-total">0</b><span class="lbl" id="s-total-lbl">дней из 30</span></div>
+      <div class="stat glass"><b id="s-streak">0</b><span class="lbl">текущая серия</span><span class="flame" id="flame">🔥</span></div>
+      <div class="stat glass"><b id="s-best">0</b><span class="lbl">лучшая серия</span></div>
+      <div class="stat glass"><b id="s-min">0</b><span class="lbl">минут всего</span></div>
+      <div class="stat glass"><b id="s-words">0</b><span class="lbl">слов в словаре</span></div>
+    </section>
+    <div class="bar" role="img" aria-label="Прогресс марафона"><i id="bar-fill"></i></div>
+    <div class="goal">
+      <label for="goal-input">Цель:</label>
+      <input id="goal-input" type="number" min="1" max="1440" value="15">
+      <span>минут в день (или 5 новых слов)</span>
+      <span id="goal-left" style="color:var(--muted)"></span>
+      <button type="button" class="ghost" id="btn-marathon" style="padding:6px 12px;font-size:.8rem">Марафон: 30 дн</button>
+    </div>
+
+    <div class="weeks" id="weeks" aria-label="Недели марафона"></div>
+
+    <div class="page-wrap">
+      <div class="page glass" id="page">
+        <div class="month-head">
+          <h2 id="month-title"></h2>
+          <div class="navbtns">
+            <button type="button" id="m-prev" class="ghost" aria-label="Предыдущий месяц">‹</button>
+            <button type="button" id="m-today" class="ghost" aria-label="Текущий месяц">●</button>
+            <button type="button" id="m-next" class="ghost" aria-label="Следующий месяц">›</button>
+          </div>
+        </div>
+        <div class="mgrid" id="mgrid"></div>
+        <div class="mfoot"><span id="m-count"></span><span id="m-sum"></span></div>
+      </div>
+    </div>
+
+    <p class="motiv" id="motiv"></p>
+
+    <div class="toolbar">
+      <button type="button" id="btn-today">Сегодняшний день</button>
+      <button type="button" id="btn-vocab" class="ghost">Словарь</button>
+      <button type="button" id="btn-drill" class="ghost">Тренажёр</button>
+      <button type="button" id="btn-months" class="ghost">Месяцы</button>
+      <button type="button" id="btn-errors" class="ghost">Ошибки</button>
+      <button type="button" id="btn-report" class="ghost">Отчёт в PDF</button>
+      <button type="button" id="btn-clear" class="ghost">Сбросить язык</button>
+    </div>
+
+    <details>
+      <summary>Как это работает</summary>
+      <p id="howto">Добавляй в день сколько угодно слов — каждое проверяется в Викисловаре соответствующего языка (нужен интернет; проверка — подсказка, а не экзамен: жаргон и имена могут отсутствовать). Все слова накапливаются в «Словаре», а «Тренажёр» гоняет их карточками: вспомнил — не вспомнил. Минуты и дни отмечаются как раньше. Данные хранятся в этом браузере под твоим профилем. Первый зарегистрированный профиль — администратор. Бесплатно доступен весь трекер; Pro-функции — «Отчёт в PDF», «Месяцы» и «Ошибки» — открываются подпиской (в этой демо-версии — кнопкой активации в меню Pro).</p>
+    </details>
+  </main>
+  <footer><span class="jp-big" id="foot-phrase">Keep going!</span> <span id="foot-tr">Продолжай в том же духе!</span></footer>
+</div>
+
+<div id="tip" role="tooltip"></div>
+
+<!-- контейнер печатного отчёта (виден только при печати) -->
+<div id="print-report" aria-hidden="true"></div>
+
+<!-- модалка дня -->
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-date">
+  <div class="modal-box">
+    <h2 id="m-date"></h2>
+    <p class="sub">Новые слова за этот день — любое количество</p>
+    <div id="words-box"></div>
+    <button type="button" class="ghost" id="w-add" style="margin-top:2px">+ слово</button>
+    <label class="sub" for="m-min">Минут занятий (необязательно)</label>
+    <input id="m-min" type="number" min="0" max="1440" inputmode="numeric">
+    <p id="m-hint"></p>
+    <div class="modal-actions">
+      <button type="button" id="m-save">Сохранить</button>
+      <button type="button" id="m-force" class="hidden ghost">Сохранить всё равно</button>
+      <button type="button" id="m-remove" class="ghost">Убрать отметку</button>
+      <button type="button" id="m-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка марафона -->
+<div class="modal hidden" id="zmodal" role="dialog" aria-modal="true" aria-labelledby="z-title">
+  <div class="modal-box">
+    <h2 id="z-title">Марафон</h2>
+    <p class="sub" id="z-info"></p>
+    <span class="pick-label">Длина марафона</span>
+    <div class="chips" id="z-chips"></div>
+    <p class="pick-hint">Смена длины не стирает отмеченные дни: прогресс пересчитается по новым границам.</p>
+    <div class="modal-actions" style="margin-top:14px">
+      <button type="button" id="z-restart" class="ghost">Начать заново с сегодня</button>
+      <button type="button" id="z-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- админ-модалка -->
+<div class="modal hidden" id="amodal" role="dialog" aria-modal="true" aria-labelledby="a-title">
+  <div class="modal-box">
+    <h2 id="a-title">Админ-панель</h2>
+    <div class="adm-section">
+      <h3>Виртуальная дата (для тестов)</h3>
+      <div class="timebox">
+        <button type="button" class="ghost" data-shift="-30">−30 дн</button>
+        <button type="button" class="ghost" data-shift="-7">−7</button>
+        <button type="button" class="ghost" data-shift="-1">−1</button>
+        <button type="button" id="t-reset">Реальное сегодня</button>
+        <button type="button" class="ghost" data-shift="1">+1</button>
+        <button type="button" class="ghost" data-shift="7">+7</button>
+        <button type="button" class="ghost" data-shift="30">+30 дн</button>
+      </div>
+      <div class="timebox" style="margin-top:8px">
+        <input type="date" id="t-date" aria-label="Установить дату">
+        <button type="button" id="t-set">Установить</button>
+      </div>
+      <p class="sim-note" id="sim-note"></p>
+    </div>
+    <div class="adm-section">
+      <h3>Профили в базе</h3>
+      <div id="adm-users"></div>
+    </div>
+    <div class="adm-section">
+      <h3>База данных</h3>
+      <div class="dbrow">
+        <button type="button" class="ghost" id="db-export">Экспорт JSON</button>
+        <label class="filelabel">Импорт JSON<input type="file" id="db-import" accept=".json,application/json"></label>
+        <span id="db-size" style="color:var(--muted);font-size:.8rem"></span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="a-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка словаря -->
+<div class="modal hidden" id="vmodal" role="dialog" aria-modal="true" aria-labelledby="v-title">
+  <div class="modal-box">
+    <h2 id="v-title">Мой словарь</h2>
+    <p class="sub" id="v-info"></p>
+    <input id="v-search" type="search" placeholder="Поиск по словам…" autocomplete="off">
+    <div class="vlist" id="v-list"></div>
+    <div class="modal-actions">
+      <button type="button" id="v-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка тренажёра -->
+<div class="modal hidden" id="tmodal" role="dialog" aria-modal="true" aria-labelledby="t-title">
+  <div class="modal-box">
+    <h2 id="t-title">Тренажёр</h2>
+    <p class="sub" id="t-info"></p>
+    <div class="drill-line" id="t-line" dir="auto"></div>
+    <p class="pick-hint" id="t-note" style="text-align:center;min-height:1.3em"></p>
+    <div class="modal-actions" id="t-actions">
+      <button type="button" id="t-show" class="ghost">Подсказка</button>
+      <button type="button" id="t-skip" class="ghost">Пропустить</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="t-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка подписки Pro -->
+<div class="modal hidden" id="pmodal" role="dialog" aria-modal="true" aria-labelledby="p-title">
+  <div class="modal-box">
+    <h2 id="p-title">Подписка Pro</h2>
+    <p class="sub" id="p-status"></p>
+    <div class="plans">
+      <div class="plan"><div class="pn">Месяц</div><div class="pp">199 ₽</div><div class="pf">все Pro-функции на 30 дней</div></div>
+      <div class="plan best"><span class="tag">выгодно</span><div class="pn">Год</div><div class="pp">1 490 ₽</div><div class="pf">≈124 ₽ в месяц</div></div>
+      <div class="plan"><div class="pn">Навсегда</div><div class="pp">4 990 ₽</div><div class="pf">разовая покупка</div></div>
+    </div>
+    <p class="pick-hint">Это демонстрационный прототип: приложение работает без сервера, поэтому реальной оплаты здесь нет — кнопка ниже включает Pro-режим, чтобы посмотреть все функции.</p>
+    <div class="modal-actions">
+      <button type="button" id="p-activate">Активировать демо-подписку</button>
+      <button type="button" id="p-off" class="ghost hidden">Отключить Pro</button>
+      <button type="button" id="p-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка статистики по месяцам -->
+<div class="modal hidden" id="xmodal" role="dialog" aria-modal="true" aria-labelledby="x-title">
+  <div class="modal-box">
+    <h2 id="x-title">Статистика по месяцам</h2>
+    <p class="sub" id="x-info"></p>
+    <div class="xchart" id="x-chart"></div>
+    <div class="modal-actions">
+      <button type="button" id="x-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- модалка разбора ошибок -->
+<div class="modal hidden" id="emodal" role="dialog" aria-modal="true" aria-labelledby="e-title">
+  <div class="modal-box">
+    <h2 id="e-title">Разбор ошибок</h2>
+    <p class="sub">Слова, которые чаще всего не даются в тренажёре</p>
+    <div class="elist" id="e-list"></div>
+    <div class="modal-actions">
+      <button type="button" id="e-drill" class="hidden">Отработать все ошибочные</button>
+      <button type="button" id="e-close" class="ghost">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var APP_KEY = "lang_marathon_v5";
+var V4_KEY = "lang_year_tracker_v4";
+var V1_KEY = "japanese_year_tracker_2027";
+var LENS = [7,14,30,60,90,180,365];
+
+var PRESETS = [
+  {id:"en", name:"Английский",    hi:"Hello",      phrase:["Keep going!","Продолжай в том же духе!"]},
+  {id:"de", name:"Немецкий",      hi:"Hallo",      phrase:["Viel Erfolg!","Удачи!"]},
+  {id:"fr", name:"Французский",   hi:"Bonjour",    phrase:["Bon courage!","Держись, удачи!"]},
+  {id:"es", name:"Испанский",     hi:"Hola",       phrase:["¡Tú puedes!","Ты сможешь!"]},
+  {id:"it", name:"Итальянский",   hi:"Ciao",       phrase:["Forza!","Давай, вперёд!"]},
+  {id:"pt", name:"Португальский", hi:"Olá",        phrase:["Força!","Давай, вперёд!"]},
+  {id:"nl", name:"Нидерландский", hi:"Hallo",      phrase:["Succes!","Удачи!"]},
+  {id:"sv", name:"Шведский",      hi:"Hej",        phrase:["Lycka till!","Удачи!"]},
+  {id:"no", name:"Норвежский",    hi:"Hei",        phrase:["Lykke til!","Удачи!"]},
+  {id:"fi", name:"Финский",       hi:"Hei",        phrase:["Tsemppua!","Давай, вперёд!"]},
+  {id:"pl", name:"Польский",      hi:"Cześć",      phrase:["Powodzenia!","Удачи!"]},
+  {id:"cs", name:"Чешский",       hi:"Ahoj",       phrase:["Hodně štěstí!","Удачи!"]},
+  {id:"ru", name:"Русский",       hi:"Привет",     phrase:["Вперёд!","Ты справишься!"]},
+  {id:"uk", name:"Украинский",    hi:"Привіт",     phrase:["Вперед!","Ты справишься!"]},
+  {id:"bg", name:"Болгарский",    hi:"Здравей",    phrase:["Успех!","Ты справишься!"]},
+  {id:"sr", name:"Сербский",      hi:"Здраво",     phrase:["Srećno!","Удачи!"]},
+  {id:"hr", name:"Хорватский",    hi:"Zdravo",     phrase:["Sretno!","Удачи!"]},
+  {id:"el", name:"Греческий",     hi:"Γεια σου",   phrase:["Καλή επιτυχία!","Удачи!"]},
+  {id:"tr", name:"Турецкий",      hi:"Merhaba",    phrase:["Başarılar!","Удачи!"]},
+  {id:"he", name:"Иврит",         hi:"שלום",       phrase:["בהצלחה!","Удачи!"]},
+  {id:"ar", name:"Арабский",      hi:"مرحبا",      phrase:["بالتوفيق!","Удачи!"]},
+  {id:"fa", name:"Персидский",    hi:"سلام",       phrase:["موفق باشی!","Удачи!"]},
+  {id:"hi", name:"Хинди",         hi:"नमस्ते",     phrase:["शुभकामनाएँ!","Удачи!"]},
+  {id:"th", name:"Тайский",       hi:"สวัสดี",     phrase:["สู้ๆ!","Давай, не сдавайся!"]},
+  {id:"vi", name:"Вьетнамский",   hi:"Xin chào",   phrase:["Cố lên!","Давай, вперёд!"]},
+  {id:"id", name:"Индонезийский", hi:"Halo",       phrase:["Semangat!","Давай, вперёд!"]},
+  {id:"ja", name:"Японский",      hi:"こんにちは",   phrase:["頑張って!","Гамбаттэ — держись!"]},
+  {id:"ko", name:"Корейский",     hi:"안녕하세요",  phrase:["화이팅!","Хваитин — давай!"]},
+  {id:"zh", name:"Китайский",     hi:"你好",       phrase:["加油!","Цзяю — давай!"]},
+  {id:"la", name:"Латынь",        hi:"Salve",      phrase:["Fortuna tibi faveat!","Пусть удача будет с тобой!"]}
+];
+
+var app = { users:{}, session:null, timeOffset:0, theme:"dark", accent:"pink" };
+var $ = function(id){ return document.getElementById(id); };
+
+function saveApp(){ try{ localStorage.setItem(APP_KEY, JSON.stringify(app)); }catch(e){} }
+function hash(str){
+  str = "~txr~" + str;
+  var h = 2166136261 >>> 0;
+  for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  return "fnv:" + (h >>> 0).toString(36);
+}
+function curUser(){ return app.session && app.users[app.session] ? app.users[app.session] : null; }
+function isAdmin(){ var u = curUser(); return !!(u && u.admin); }
+function lang(){ var u = curUser(); return (u && u.langs && u.langs[u.current]) || null; }
+function dayRec(key){ var L = lang(); return L ? (L.days[key] || {done:false, min:0, words:[]}) : null; }
+
+function realToday(){ return new Date(Date.now() + (app.timeOffset||0)*86400000); }
+function appToday(){ return realToday(); }
+function pad(n){ return n<10 ? "0"+n : ""+n; }
+function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function parseKey(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
+var MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+var MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+var ISO = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+function fmtDate(d){ return d.getDate()+" "+MONTHS_GEN[d.getMonth()]+" "+d.getFullYear(); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ---------- миграция со старых версий ---------- */
+function migrateLegacy(name){
+  try{
+    var u = app.users[name]; if(!u || u.migrated) return;
+    var v4 = null;
+    try{ v4 = JSON.parse(localStorage.getItem(V4_KEY)||"null"); }catch(e){}
+    if(v4 && v4.users && v4.users[name] && v4.users[name].langs){
+      u.langs = v4.users[name].langs;
+      u.current = v4.users[name].current || u.current;
+      Object.keys(u.langs).forEach(function(id){
+        var L = u.langs[id];
+        if(!L.mStart) L.mStart = (L.start || "2027-01-01");
+        if(!L.mLen) L.mLen = 365;
+        if(L.code === undefined){
+          var p = PRESETS.filter(function(x){ return x.name === L.name; })[0];
+          L.code = p ? p.id : null;
+        }
+        L.days = L.days || {};
+      });
+      u.migrated = true; saveApp(); return;
+    }
+    var v1 = null;
+    try{ v1 = JSON.parse(localStorage.getItem(V1_KEY)||"null"); }catch(e){}
+    if(v1 && !u.langs.ja){
+      var ja = { name:"Японский", code:"ja", mStart:"2027-01-01", mLen:365, dailyGoal:15, days:{} };
+      Object.keys(v1).forEach(function(k){ ja.days[k] = { done:true, min:0, words:[] }; });
+      u.langs.ja = ja; u.current = "ja";
+      u.migrated = true; saveApp();
+    }
+  }catch(e){}
+}
+
+/* ---------- анимации: частицы, конфетти, числа ---------- */
+var cvs = document.getElementById("fx"), ctx = null, parts = [], partColors = [];
+function recolorParts(){
+  var cs = getComputedStyle(document.documentElement);
+  var dark = document.documentElement.dataset.theme !== "light";
+  partColors = [ cs.getPropertyValue("--a1").trim(), cs.getPropertyValue("--a2").trim(),
+    dark ? "rgba(255,255,255,.5)" : "rgba(60,40,110,.5)" ];
+}
+function initParticles(){
+  try{ ctx = cvs.getContext("2d"); }catch(e){ ctx = null; return; }
+  recolorParts();
+  function resize(){ cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+  resize(); window.addEventListener("resize", resize);
+  for(var i=0;i<26;i++) parts.push({
+    x:Math.random()*cvs.width, y:Math.random()*cvs.height,
+    r:1.5+Math.random()*3, vy:.15+Math.random()*.45, sw:Math.random()*2,
+    a:.12+Math.random()*.25, ph:Math.random()*6.28, ci:i%partColors.length
+  });
+  (function loop(){
+    if(!ctx){ return; }
+    ctx.clearRect(0,0,cvs.width,cvs.height);
+    for(var i=0;i<parts.length;i++){
+      var p = parts[i];
+      p.y += p.vy; p.ph += .012;
+      var x = p.x + Math.sin(p.ph)*p.sw*18;
+      if(p.y > cvs.height+8){ p.y = -8; p.x = Math.random()*cvs.width; }
+      ctx.globalAlpha = p.a; ctx.fillStyle = partColors[p.ci] || "#888";
+      ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  })();
+}
+function confetti(x, y, n){
+  n = n || 26;
+  for(var i=0;i<n;i++){
+    var s = document.createElement("span"); s.className = "confetti";
+    var a = Math.random()*Math.PI*2, d = 60+Math.random()*160;
+    s.style.left = x+"px"; s.style.top = y+"px";
+    s.style.background = partColors[i%partColors.length] || "#e8567c";
+    s.style.setProperty("--dx", Math.cos(a)*d+"px");
+    s.style.setProperty("--dy", Math.sin(a)*d+"px");
+    s.style.setProperty("--rot", (Math.random()*720-360)+"deg");
+    document.body.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 1000); })(s);
+  }
+}
+function animNum(el, to){
+  var from = parseInt(el.textContent, 10) || 0;
+  if(from === to){ el.textContent = to; return; }
+  var t0 = performance.now(), dur = 500;
+  (function step(){
+    var p = Math.min(1, (performance.now() - t0)/dur); p = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(from + (to-from)*p);
+    if(p < 1) requestAnimationFrame(step);
+  })();
+}
+function applyTheme(){
+  document.documentElement.dataset.theme = app.theme || "dark";
+  document.documentElement.dataset.accent = app.accent || "pink";
+  recolorParts();
+  var sws = document.querySelectorAll("#themepanel .sw");
+  for(var i=0;i<sws.length;i++){
+    var el = sws[i];
+    if(el.dataset.theme) el.classList.toggle("sel", el.dataset.theme === app.theme);
+    if(el.dataset.accent) el.classList.toggle("sel", el.dataset.accent === app.accent);
+  }
+}
+
+/* ---------- проверка слов в Викисловаре ---------- */
+/* ---------- набор на латинице: ромадзи, хангыль, транслит ---------- */
+function toKana(s, kata){
+  var K = {"a":"あ","i":"い","u":"う","e":"え","o":"お","ka":"か","ki":"き","ku":"く","ke":"け","ko":"こ","ga":"が","gi":"ぎ","gu":"ぐ","ge":"げ","go":"ご","sa":"さ","shi":"し","su":"す","se":"せ","so":"そ","za":"ざ","ji":"じ","zu":"ず","ze":"ぜ","zo":"ぞ","ta":"た","chi":"ち","tsu":"つ","te":"て","to":"と","da":"だ","de":"で","do":"ど","na":"な","ni":"に","nu":"ぬ","ne":"ね","no":"の","ha":"は","hi":"ひ","fu":"ふ","he":"へ","ho":"ほ","ba":"ば","bi":"び","bu":"ぶ","be":"べ","bo":"ぼ","pa":"ぱ","pi":"ぴ","pu":"ぷ","pe":"ぺ","po":"ぽ","ma":"ま","mi":"み","mu":"む","me":"め","mo":"も","ya":"や","yu":"ゆ","yo":"よ","ra":"ら","ri":"り","ru":"る","re":"れ","ro":"ろ","wa":"わ","wo":"を","n":"ん"};
+  var KY = {"kya":"きゃ","kyu":"きゅ","kyo":"きょ","sha":"しゃ","shu":"しゅ","sho":"しょ","cha":"ちゃ","chu":"ちゅ","cho":"ちょ","nya":"にゃ","nyu":"にゅ","nyo":"にょ","hya":"ひゃ","hyu":"ひゅ","hyo":"ひょ","mya":"みゃ","myu":"みゅ","myo":"みょ","rya":"りゃ","ryu":"りゅ","ryo":"りょ","gya":"ぎゃ","gyu":"ぎゅ","gyo":"ぎょ","ja":"じゃ","ju":"じゅ","jo":"じょ","bya":"びゃ","byu":"びゅ","byo":"びょ","pya":"ぴゃ","pyu":"ぴゅ","pyo":"ぴょ","fa":"ふぁ","fi":"ふぃ","fe":"ふぇ","fo":"ふぉ","tsa":"つぁ","tyu":"ちゅ","di":"でぃ","du":"どぅ","dya":"ぢゃ","wi":"ゐ","we":"ゑ"};
+  var low = s.toLowerCase(), out = "", i = 0;
+  while(i < low.length){
+    var c1 = low[i], c2 = low.substr(i,2), c3 = low.substr(i,3);
+    if(/[bcdfghjkpqstvwz]/.test(c1) && c2.length === 2 && c2[0] === c2[1]){ out += "っ"; i++; continue; }
+    if(KY[c3]){ out += KY[c3]; i += 3; continue; }
+    if(K[c3]){ out += K[c3]; i += 3; continue; }
+    if(K[c2]){ out += K[c2]; i += 2; continue; }
+    if(K[c1]){ out += K[c1]; i++; continue; }
+    if(c1 === "-"){ out += "ー"; i++; continue; }
+    out += c1; i++;
+  }
+  if(kata) out = out.replace(/[ぁ-ゖ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) + 0x60); });
+  return out;
+}
+function toHangul(s){
+  var CHO = {"g":0,"kk":1,"n":2,"d":3,"tt":4,"r":5,"m":6,"b":7,"pp":8,"s":9,"ss":10,"j":12,"jj":13,"ch":14,"k":15,"t":16,"p":17,"h":18};
+  var JUNG = {"a":0,"ae":1,"ya":2,"yae":3,"eo":4,"e":5,"yeo":6,"ye":7,"o":8,"wa":9,"wae":10,"oe":11,"yo":12,"u":13,"wo":14,"we":15,"wi":16,"yu":17,"eu":18,"yi":19,"i":20};
+  var JONG = {"g":1,"kk":2,"gs":3,"n":4,"nj":5,"nh":6,"d":7,"l":8,"lg":9,"lm":10,"lb":11,"ls":12,"lt":13,"lp":14,"lh":15,"m":16,"b":17,"bs":18,"s":19,"ss":20,"ng":21,"j":22,"ch":23,"k":24,"t":25,"p":17,"h":27};
+  var low = s.toLowerCase(), out = "", i = 0, n = low.length;
+  function jungAt(pos){
+    for(var len = 3; len >= 1; len--){ var sub = low.substr(pos, len); if(JUNG.hasOwnProperty(sub)) return sub; }
+    return null;
+  }
+  function choAt(pos){
+    for(var len = 2; len >= 1; len--){ var sub = low.substr(pos, len); if(CHO.hasOwnProperty(sub)) return len; }
+    return 0;
+  }
+  while(i < n){
+    var choLen = choAt(i);
+    var ch = choLen ? CHO[low.substr(i, choLen)] : 11; /* ㅇ */
+    i += choLen;
+    var jk = jungAt(i);
+    if(!jk){ out += low[i]; i++; continue; }
+    i += jk.length;
+    var ju = JUNG[jk];
+    var jongKey = null, skip = 0;
+    if(i < n && !jungAt(i)){
+      for(var len2 = 2; len2 >= 1; len2--){ var sub = low.substr(i, len2); if(JONG.hasOwnProperty(sub)){ jongKey = sub; skip = len2; break; } }
+    }
+    var jo = 0;
+    if(jongKey && (jongKey === "ng" || !jungAt(i + skip))){ jo = JONG[jongKey]; i += skip; }
+    out += String.fromCharCode(0xAC00 + (ch*21 + ju)*28 + jo);
+  }
+  return out;
+}
+function toCyr(s){
+  var T = {"shch":"щ","sch":"щ","zh":"ж","ch":"ч","sh":"ш","jo":"ё","yo":"ё","ju":"ю","yu":"ю","ja":"я","ya":"я","a":"а","b":"б","v":"в","g":"г","d":"д","e":"е","z":"з","i":"и","j":"й","k":"к","l":"л","m":"м","n":"н","o":"о","p":"п","r":"р","s":"с","t":"т","u":"у","f":"ф","h":"х","c":"ц","w":"в","x":"кс","y":"ы"};
+  var low = s.toLowerCase(), out = "", i = 0;
+  while(i < low.length){
+    var hit = false;
+    for(var len = 4; len >= 1; len--){ var sub = low.substr(i, len); if(T[sub]){ out += T[sub]; i += len; hit = true; break; } }
+    if(!hit){ out += low[i]; i++; }
+  }
+  return out;
+}
+function transliterate(word, code){
+  if(!word || !code) return null;
+  if(!/^[a-zA-Z''\u2019\-\.]+$/.test(word)) return null;
+  if(code === "ja") return toKana(word, /^[A-Z]/.test(word));
+  if(code === "ko") return toHangul(word);
+  if(code === "ru" || code === "uk" || code === "bg") return toCyr(word);
+  return null;
+}
+function checkWord(code, word, cb){
+  if(!code){ cb(null); return; }
+  var probes = [word];
+  if(code === "ja" && /わ$/.test(word)) probes.push(word.slice(0,-1) + "は");
+  function probe(idx){
+    if(idx >= probes.length){ cb(false); return; }
+    var url = "https://"+code+".wiktionary.org/w/api.php?action=query&format=json&origin=*&redirects=1&titles="+encodeURIComponent(probes[idx]);
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      var pages = j && j.query && j.query.pages;
+      if(!pages){ cb(null); return; }
+      var exists = Object.keys(pages).some(function(k){ return k !== "-1"; });
+      if(exists) cb(idx === 0 ? true : probes[idx]);
+      else probe(idx+1);
+    }).catch(function(){ cb(null); });
+  }
+  probe(0);
+}
+
+/* ---------- календарь-книга ---------- */
+var curM = null, curY = null, flipping = false;
+function showMonth(d){ curM = d.getMonth(); curY = d.getFullYear(); flipTo(curY, curM, null); }
+function flipTo(y, m, dir){
+  if(flipping) return;
+  var page = $("page");
+  if(dir === null){ curM = m; curY = y; buildMonth(curY, curM); return; }
+  if(flipping) return;
+  flipping = true;
+  var cls = dir === "next" ? "turn-next" : "turn-prev";
+  page.classList.remove("turn-next","turn-prev","enter-next","enter-prev");
+  void page.offsetWidth;
+  page.classList.add(cls);
+  setTimeout(function(){
+    curY = y; curM = m;
+    buildMonth(curY, curM);
+    page.classList.remove(cls);
+    void page.offsetWidth;
+    page.classList.add(dir === "next" ? "enter-next" : "enter-prev");
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        page.classList.remove("enter-next","enter-prev");
+        flipping = false;
+      });
+    });
+  }, 240);
+}
+function buildMonth(y, m){
+  var L = lang(); var g = $("mgrid"); g.innerHTML = "";
+  $("month-title").textContent = MONTHS[m] + " " + y;
+  if(!L){ return; }
+  ISO.forEach(function(x){ var el = document.createElement("div"); el.className = "hd"; el.textContent = x; g.appendChild(el); });
+  var first = new Date(y, m, 1), shift = (first.getDay()+6)%7;
+  var mlen = new Date(y, m+1, 0).getDate();
+  for(var i=0;i<shift;i++){ var b = document.createElement("div"); b.className = "cell blank"; g.appendChild(b); }
+  var startD = L.mStart ? parseKey(L.mStart) : null;
+  var endD = startD ? new Date(startD) : null; if(endD) endD.setDate(endD.getDate() + L.mLen - 1);
+  var t = appToday(), doneInM = 0, minInM = 0;
+  for(var dd=1; dd<=mlen; dd++){
+    var c = document.createElement("div"); c.className = "cell";
+    var d = new Date(y, m, dd); var k = iso(d);
+    c.textContent = dd;
+    var inM = true;
+    if(startD && (d < startD || d > endD)){ inM = false; c.classList.add("out"); }
+    if(!inM){ c.setAttribute("aria-label", fmtDate(d)+" — вне марафона"); g.appendChild(c); continue; }
+    var rec = L.days[k] || { done:false, min:0, words:[] };
+    if(rec.done){ c.classList.add("done"); doneInM++; minInM += rec.min||0; c.setAttribute("aria-label", fmtDate(d)+" — занимался"); }
+    else if((rec.words||[]).length){ c.classList.add("draft"); c.setAttribute("aria-label", fmtDate(d)+" — черновик"); }
+    else if(d > t){ c.classList.add("future"); }
+    if(d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate()) c.classList.add("today");
+    if(d <= t){
+      (function(key, el){
+        el.addEventListener("click", function(){ openDay(key); });
+        el.addEventListener("mouseenter", function(e){ showTip(e, tipText(key)); });
+        el.addEventListener("mouseleave", hideTip);
+      })(k, c);
+    }
+    g.appendChild(c);
+  }
+  $("m-count").textContent = doneInM ? (doneInM === 1 ? "1 день" : doneInM+" дней") : "";
+  $("m-sum").textContent = minInM ? minInM+" мин" : "";
+}
+function showMonthSafe(d){ showMonth(d); }
+$("m-prev").addEventListener("click", function(){ flipTo(curY, curM-1, "prev"); });
+$("m-next").addEventListener("click", function(){ flipTo(curY, curM+1, "next"); });
+$("m-today").addEventListener("click", function(){ showMonth(appToday()); });
+
+/* ---------- лента недель ---------- */
+function renderWeeks(){
+  var L = lang(), box = $("weeks"); box.innerHTML = "";
+  if(!L || !L.mStart) return;
+  var s = parseKey(L.mStart);
+  var weeks = Math.ceil(L.mLen/7);
+  var t = appToday();
+  var curIdx = Math.floor((t - s)/86400000/7);
+  for(var i=0;i<weeks;i++){
+    var w0 = new Date(s); w0.setDate(s.getDate() + i*7);
+    var w1 = new Date(s); w1.setDate(s.getDate() + Math.min(i*7+6, L.mLen-1));
+    var cnt = 0;
+    for(var d = new Date(w0); d <= w1; d.setDate(d.getDate()+1)) if(L.days[iso(d)] && L.days[iso(d)].done) cnt++;
+    var seg = document.createElement("div"); seg.className = "wseg";
+    if(i === curIdx) seg.classList.add("cur");
+    if(cnt === (Math.floor((w1-w0)/86400000)+1)) seg.classList.add("full");
+    seg.innerHTML = '<span class="n">н'+(i+1)+'</span><span class="v'+(cnt?" hot":"")+'">'+cnt+'</span>';
+    (function(mo){ seg.addEventListener("click", function(){ showMonth(mo); }); })(w0);
+    box.appendChild(seg);
+  }
+}
+
+/* ---------- статистика ---------- */
+function refreshStats(){
+  var L = lang(); if(!L) return;
+  var keys = Object.keys(L.days).filter(function(k){ return L.days[k].done; }).sort();
+  var startD = parseKey(L.mStart);
+  var endD = new Date(startD); endD.setDate(endD.getDate()+L.mLen-1);
+  var inM = keys.filter(function(k){ var d = parseKey(k); return d >= startD && d <= endD; });
+  var total = inM.length;
+  $("s-total-lbl").textContent = "дней из "+L.mLen;
+  animNum($("s-total"), total);
+  var t = appToday();
+  var streak = 0;
+  for(var d = new Date(t); ; d.setDate(d.getDate()-1)){
+    var k = iso(d);
+    if(L.days[k] && L.days[k].done) streak++;
+    else if(d.getFullYear()!==t.getFullYear()||d.getMonth()!==t.getMonth()||d.getDate()!==t.getDate()) break;
+    else break;
+  }
+  var best = 0, run = 0, prev = null;
+  inM.forEach(function(k){
+    if(prev !== null && (parseKey(k) - prev) === 86400000) run++;
+    else run = 1;
+    prev = parseKey(k); if(run > best) best = run;
+  });
+  var mins = keys.reduce(function(s,k){ return s + (L.days[k].min||0); }, 0);
+  animNum($("s-streak"), streak);
+  animNum($("s-best"), best);
+  animNum($("s-min"), mins);
+  animNum($("s-words"), collectWords().length);
+  $("flame").classList.toggle("on", streak >= 3);
+  var left = L.mLen - total;
+  $("goal-left").textContent = left > 0 ? "· осталось "+left+" дн" : (L.mLen>0 ? "· марафон завершён!" : "");
+  $("bar-fill").style.width = Math.min(100, Math.round(100*total/L.mLen)) + "%";
+  var p = PRESETS.filter(function(x){ return x.id === u_current(); })[0];
+  var ph = p ? p.phrase : ["Вперёд!","Ты справишься!"];
+  var L2 = lang();
+  $("motiv").innerHTML = '<span class="jp-big">'+esc(ph[0])+'</span> — '+esc(ph[1]);
+  $("foot-phrase").textContent = ph[0]; $("foot-tr").textContent = ph[1];
+  $("goal-input").value = L2.dailyGoal || 15;
+  $("btn-marathon").textContent = "Марафон: "+(L2.mLen===365?"год":L2.mLen+" дн");
+  var doneAll = inM.length >= L2.mLen;
+  if(doneAll && !L2._celebrated){ L2._celebrated = true; setTimeout(function(){ confetti(innerWidth/2, innerHeight/3, 60); }, 300); }
+  if(!doneAll) L2._celebrated = false;
+  renderWeeks();
+  saveApp();
+}
+function u_current(){ var u = curUser(); return u ? u.current : null; }
+
+var app_el = document.getElementById("app");
+var welcome_el = document.getElementById("welcome");
+
+/* ---------- экран входа ---------- */
+var pickLang = null, pickLen = 30;
+function buildPickGrid(){
+  var g = $("pick-grid"); g.innerHTML = "";
+  PRESETS.forEach(function(p, pi){
+    var c = document.createElement("div"); c.className = "lang-card";
+    c.style.animationDelay = (pi*22)+"ms";
+    c.innerHTML = '<span class="hi">'+esc(p.hi)+'</span><span class="nm">'+esc(p.name)+'</span>';
+    c.addEventListener("click", function(){
+      pickLang = p.id;
+      var cards = g.querySelectorAll(".lang-card");
+      for(var i=0;i<cards.length;i++) cards[i].classList.remove("sel");
+      c.classList.add("sel");
+    });
+    g.appendChild(c);
+  });
+}
+function buildLenChips(){
+  var box = $("len-chips"); box.innerHTML = "";
+  LENS.forEach(function(n){
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip";
+    b.textContent = n === 365 ? "год" : n === 180 ? "180 дн" : n === 90 ? "90 дн" : n + " дн";
+    if(n === pickLen) b.classList.add("sel");
+    b.addEventListener("click", function(){
+      pickLen = n;
+      var ch = box.querySelectorAll(".chip");
+      for(var i=0;i<ch.length;i++) ch[i].classList.remove("sel");
+      b.classList.add("sel");
+    });
+    box.appendChild(b);
+  });
+}
+function authMode(signup){
+  $("tab-login").classList.toggle("active", !signup);
+  $("tab-signup").classList.toggle("active", signup);
+  $("pick-block").classList.toggle("hidden", !signup);
+  $("auth-btn").textContent = signup ? "Зарегистрироваться" : "Войти";
+  $("auth-err").textContent = "";
+  var card = document.querySelector(".auth-card");
+  card.classList.remove("pulse"); void card.offsetWidth; card.classList.add("pulse");
+}
+$("tab-login").addEventListener("click", function(){ authMode(false); });
+$("tab-signup").addEventListener("click", function(){ authMode(true); });
+$("auth-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var name = $("a-name").value.trim(), pass = $("a-pass").value;
+  if(!name || !pass){ $("auth-err").textContent = "Заполни имя и пароль."; return; }
+  var signup = $("tab-signup").classList.contains("active");
+  if(signup){
+    if(!pickLang){ $("auth-err").textContent = "Выбери язык из списка."; return; }
+    if(app.users[name]){ $("auth-err").textContent = "Профиль с таким именем уже есть — войди."; return; }
+    var first = Object.keys(app.users).length === 0;
+    var p = PRESETS.filter(function(x){ return x.id === pickLang; })[0];
+    app.users[name] = { name:name, pass:hash(pass), current:pickLang, langs:{}, admin:firstUser(first), createdAt:Date.now() };
+    app.users[name].langs[pickLang] = { name:p.name, code:p.id, mStart:iso(appToday()), mLen:pickLen, dailyGoal:15, days:{} };
+    app.session = name; app.migrated = true; saveApp();
+    migrateLegacy(name);
+    enterApp();
+  } else {
+    var u = app.users[name];
+    if(!u){ $("auth-err").textContent = "Профиль не найден. Зарегистрируйся."; return; }
+    if(u.pass !== hash(pass)){ $("auth-err").textContent = "Неверный пароль."; return; }
+    app.session = name; saveApp();
+    migrateLegacy(name);
+    enterApp();
+  }
+  function firstUser(f){ return f; }
+});
+function enterApp(){
+  var u = curUser();
+  if(!u) return;
+  if(!u.name) u.name = app.session;
+  welcome_el.style.display = "none";
+  app_el.classList.remove("hidden");
+  app_el.classList.add("fade-in");
+  document.getElementById("uname").textContent = u.name;
+  document.getElementById("avatar").textContent = (u.name||"?").charAt(0).toUpperCase();
+  document.getElementById("badge-admin").classList.toggle("hidden", !u.admin);
+  document.getElementById("btn-admin").classList.toggle("hidden", !u.admin);
+  renderProBadge();
+  buildLangs(); renderLangs();
+  showMonth(appToday());
+  refreshStats(); renderWeeks();
+  applyTheme();
+}
+$("btn-logout").addEventListener("click", function(){
+  app.session = null; saveApp();
+  app_el.classList.add("hidden"); welcome_el.style.display = "";
+});
+
+/* ---------- языки ---------- */
+function buildLangs(){
+  var u = curUser();
+  if(!u.langs) u.langs = {};
+  Object.keys(u.langs).forEach(function(id){
+    var L = u.langs[id];
+    if(!L.mStart) L.mStart = "2027-01-01";
+    if(!L.mLen) L.mLen = 365;
+    if(L.code === undefined){
+      var p = PRESETS.filter(function(x){ return x.name === L.name; })[0];
+      L.code = p ? p.id : null;
+    }
+  });
+  if(!u.langs[u.current]){
+    var keys = Object.keys(u.langs);
+    if(keys.length) u.current = keys[0];
+  }
+}
+function newLangEntry(name, code){
+  return { name:name, code:code, mStart:iso(appToday()), mLen:30, dailyGoal:15, days:{} };
+}
+$("langs").addEventListener("click", function(e){
+  var t = e.target;
+  if(t.classList.contains("x")){
+    var id = t.dataset.id, u = curUser();
+    if(confirm("Удалить язык «"+u.langs[id].name+"» и все его отметки?")){
+      delete u.langs[id]; saveApp(); buildLangs(); renderLangs(); showMonth(appToday());
+    }
+    return;
+  }
+  if(t.id === "lang-add"){ addLanguage(); return; }
+  if(t.dataset.lang){
+    var u2 = curUser(); u2.current = t.dataset.lang; saveApp();
+    renderLangs(); showMonth(appToday()); refreshStats(); renderWeeks();
+  }
+});
+function addLanguage(){
+  var name = prompt("Название языка (можно выбрать из списка)", "");
+  if(!name) return;
+  name = name.trim(); if(!name) return;
+  var u = curUser();
+  var id = "l"+Date.now().toString(36);
+  var preset = PRESETS.filter(function(x){ return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  u.langs[id] = newLangEntry(name, preset ? preset.id : null);
+  u.current = id; saveApp(); renderLangs(); showMonth(appToday()); refreshStats(); renderWeeks();
+}
+function renderLangs(){
+  var u = curUser(), box = $("langs"); box.innerHTML = "";
+  Object.keys(u.langs).forEach(function(id){
+    var b = document.createElement("button"); b.type = "button"; b.className = "lang-tab" + (u.current === id ? " active" : "");
+    b.dataset.lang = id;
+    var L = u.langs[id];
+    var done = Object.keys(L.days).filter(function(k){ return L.days[k] && L.days[k].done; }).length;
+    b.innerHTML = esc(L.name) + ' <span style="opacity:.65">'+done+'/'+L.mLen+'</span><span class="x" data-id="'+id+'" title="Удалить язык">×</span>';
+    box.appendChild(b);
+  });
+  var add = document.createElement("button"); add.type = "button"; add.className = "lang-tab lang-add"; add.id = "lang-add";
+  add.textContent = "+ язык"; box.appendChild(add);
+}
+
+/* ---------- модалка дня ---------- */
+var openKey = null;
+function tipText(key){
+  var r = dayRec(key);
+  if(!r) return "";
+  if(r.done) return fmtDate(parseKey(key)) + " — занимался" + (r.min ? ", " + r.min + " мин" : "");
+  if((r.words||[]).length) return fmtDate(parseKey(key)) + " — черновик";
+  return fmtDate(parseKey(key)) + " — не отмечен";
+}
+function showTip(e, text){
+  if(!text) return;
+  var t = $("tip"); t.textContent = text; t.style.opacity = 1;
+  t.style.left = Math.min(e.clientX+12, innerWidth - t.offsetWidth - 8) + "px";
+  t.style.top = Math.max(8, e.clientY - 34) + "px";
+}
+function hideTip(){ $("tip").style.opacity = 0; }
+
+/* ---------- слова дня: динамический список ---------- */
+function wordRow(val){
+  var row = document.createElement("div"); row.className = "word-row";
+  var n = document.createElement("span"); n.className = "n"; n.textContent = "1";
+  var inp = document.createElement("input"); inp.className = "word"; inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.value = val || "";
+  var st = document.createElement("span"); st.className = "st";
+  var a = document.createElement("a"); a.className = "wgo off"; a.textContent = "↗"; a.target = "_blank"; a.rel = "noopener"; a.tabIndex = -1; a.title = "Открыть в Викисловаре";
+  var x = document.createElement("button"); x.type = "button"; x.className = "wdx"; x.textContent = "×"; x.title = "Убрать слово";
+  row.appendChild(n); row.appendChild(inp); row.appendChild(st); row.appendChild(a); row.appendChild(x);
+  inp.addEventListener("input", function(){ queueCheck(inp); });
+  x.addEventListener("click", function(){
+    var box = $("words-box");
+    if(box.querySelectorAll(".word-row").length > 1){ row.remove(); }
+    else { inp.value = ""; setStatus(inp, "none"); }
+    renumber(); updateForceBtn();
+  });
+  return row;
+}
+function renumber(){
+  document.querySelectorAll("#words-box .word-row").forEach(function(r,i){ r.querySelector(".n").textContent = i+1; });
+}
+function renderWords(words){
+  var box = $("words-box"); box.innerHTML = "";
+  var list = (words && words.length) ? words.slice() : [""];
+  list.forEach(function(v){ box.appendChild(wordRow(v)); });
+  renumber();
+}
+$("w-add").addEventListener("click", function(){
+  var box = $("words-box");
+  box.appendChild(wordRow("")); renumber();
+  var rows = box.querySelectorAll(".word-row");
+  rows[rows.length-1].querySelector(".word").focus();
+});
+function openDay(key){
+  var L = lang(); if(!L) return;
+  openKey = key;
+  $("m-date").textContent = fmtDate(parseKey(key)) + " · " + L.name;
+  var rec = L.days[key] || { done:false, min:0, words:[] };
+  renderWords(rec.words);
+  $("m-min").value = rec.min ? rec.min : "";
+  $("m-hint").textContent = rec.done ? "День засчитан." : "";
+  $("m-force").classList.add("hidden");
+  showModal($("modal"));
+  var fr = document.querySelector("#words-box .word"); if(fr) fr.focus();
+}
+function setStatus(input, kind){
+  var st = input.parentElement.querySelector(".st");
+  if(!st) return;
+  st.className = "st " + (kind||"none");
+  st.textContent = kind === "ok" ? "✓" : kind === "miss" ? "✗" : kind === "check" ? "◌" : "";
+  st.title = kind === "ok" ? "Слово есть в словаре" : kind === "miss" ? "Не найдено в словаре" : kind === "check" ? "Проверяю…" : kind === "none" ? "Словарь недоступен" : "";
+}
+function queueCheck(input){
+  var L = lang(); if(!L) return;
+  var word = input.value.trim();
+  if(!word){ setStatus(input, "none"); delete input.dataset.probe; delete input.dataset.found; return; }
+  if(!L.code){ setStatus(input, "none"); return; }
+  var probe = transliterate(word, L.code);
+  setStatus(input, "check");
+  var wg = input.parentElement.querySelector(".wgo");
+  if(wg){
+    if(L.code){ wg.href = "https://" + L.code + ".wiktionary.org/wiki/" + encodeURIComponent(probe || word); wg.classList.remove("off"); }
+    else wg.classList.add("off");
+  }
+  clearTimeout(input._t);
+  input._t = setTimeout(function(){
+    checkWord(L.code, probe || word, function(res){
+      if(input.value.trim() !== word) return;
+      if(res === false && probe) input.dataset.probe = probe;
+      else if(res !== false && input.dataset.probe) delete input.dataset.probe;
+      if(typeof res === "string"){
+        input.dataset.found = res;
+        if(wg) wg.href = "https://" + L.code + ".wiktionary.org/wiki/" + encodeURIComponent(res);
+      } else if(input.dataset.found) delete input.dataset.found;
+      setStatus(input, res === false ? "miss" : res ? "ok" : "none");
+      updateForceBtn();
+    });
+  }, 500);
+}
+function updateForceBtn(){
+  var miss = false;
+  document.querySelectorAll("#modal .word").forEach(function(w){
+    var st = w.parentElement.querySelector(".st");
+    if(st.classList.contains("miss") && w.value.trim()) miss = true;
+  });
+  $("m-force").classList.toggle("hidden", !miss);
+}
+var mModal = $("modal");
+mModal.addEventListener("input", function(e){
+  if(e.target.classList.contains("word")) queueCheck(e.target);
+});
+$("m-save").addEventListener("click", function(){
+  var miss = false;
+  document.querySelectorAll("#modal .word").forEach(function(w){
+    var st = w.parentElement.querySelector(".st");
+    if(st.classList.contains("miss") && w.value.trim()) miss = true;
+  });
+  if(miss){
+    var msg = "Есть слова, которых нет в словаре (✗) — проверь их или нажми «Сохранить всё равно».";
+    document.querySelectorAll("#modal .word").forEach(function(w){
+      if(w.dataset.probe && w.value.trim() && msg.indexOf("искали как") === -1){
+        msg = "Слово «" + w.value.trim() + "» искали как «" + w.dataset.probe + "» — так его обычно пишут. Проверь или нажми «Сохранить всё равно».";
+      }
+    });
+    $("m-hint").textContent = msg;
+    return;
+  }
+  doSave(true);
+});
+$("m-force").addEventListener("click", function(){ doSave(true); });
+$("m-remove").addEventListener("click", function(){ doSave(false); });
+$("m-close").addEventListener("click", function(){ hideModal(mModal); });
+function doSave(mark){
+  var L = lang(); if(!L || !openKey) return;
+  var Lc = lang();
+  var words = [];
+  document.querySelectorAll("#words-box .word").forEach(function(w){
+    var v = w.value.trim(); if(!v) return;
+    words.push(w.dataset.found || transliterate(v, Lc ? Lc.code : null) || v);
+  });
+  var rec = L.days[openKey] || { done:false, min:0, words:[] };
+  rec.words = words.filter(Boolean);
+  var minv = parseInt($("m-min").value, 10); rec.min = isNaN(minv) ? 0 : minv;
+  rec.done = !!mark;
+  L.days[openKey] = rec;
+  saveApp(); hideModal(mModal);
+  buildMonth(curY, curM); refreshStats(); renderWeeks(); renderLangs();
+  if(mark){
+    var filled = words.filter(Boolean).length;
+    if(filled >= 5){
+      var r = openDayRect();
+      if(r) confetti(r.x, r.y, 30);
+    }
+  }
+}
+function openDayRect(){
+  var cells = document.querySelectorAll("#mgrid .cell");
+  for(var i=0;i<cells.length;i++){
+    if(cells[i].classList.contains("today")){
+      var r = cells[i].getBoundingClientRect();
+      return { x:r.left + r.width/2, y:r.top + r.height/2 };
+    }
+  }
+  return null;
+}
+$("btn-today").addEventListener("click", function(){
+  var L = lang(); if(!L) return;
+  var t = iso(appToday());
+  var s = parseKey(L.mStart), e = new Date(s); e.setDate(e.getDate() + L.mLen - 1);
+  var td = appToday();
+  if(td < s || td > e){ alert("Марафон для языка «"+L.name+"» ещё не начат или завершён — настрой его через кнопку «Марафон»."); return; }
+  showMonth(td); openDay(t);
+});
+$("btn-clear").addEventListener("click", function(){
+  if(confirm("Сбросить все отметки языка? Действие необратимо.")){
+    var L = lang(); L.days = {}; saveApp(); buildMonth(curY, curM); refreshStats(); renderWeeks(); renderLangs();
+  }
+});
+$("goal-input").addEventListener("change", function(){
+  var L = lang(); if(!L) return;
+  var v = parseInt($("goal-input").value, 10);
+  L.dailyGoal = isNaN(v) || v < 1 ? 15 : Math.min(1440, v);
+  saveApp();
+});
+
+/* ---------- модалка марафона ---------- */
+function marathonEnd(L){ var s = parseKey(L.mStart); var e = new Date(s); e.setDate(e.getDate() + L.mLen - 1); return e; }
+$("btn-marathon").addEventListener("click", function(){
+  var L = lang(); if(!L) return;
+  $("z-info").textContent = "Начат " + fmtDate(parseKey(L.mStart)) + " · длина " + (L.mLen===365?"год":L.mLen+" дн") + " · конец " + fmtDate(marathonEnd(L));
+  var box = $("z-chips"); box.innerHTML = "";
+  LENS.forEach(function(n){
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip" + (L.mLen === n ? " sel" : "");
+    b.textContent = n === 365 ? "год" : n === 180 ? "180 дн" : n === 90 ? "90 дн" : n + " дн";
+    b.addEventListener("click", function(){ L.mLen = n; saveApp(); $("z-close").click(); buildMonth(curY, curM); refreshStats(); renderWeeks(); });
+    box.appendChild(b);
+  });
+  showModal($("zmodal"));
+});
+$("z-close").addEventListener("click", function(){ hideModal($("zmodal")); });
+$("z-restart").addEventListener("click", function(){
+  var L = lang(); if(!L) return;
+  if(confirm("Начать марафон заново: старт будет сегодня, отметки сохранятся.")){
+    L.mStart = iso(appToday()); L._celebrated = false; saveApp();
+    $("z-close").click(); buildMonth(curY, curM); refreshStats(); renderWeeks();
+  }
+});
+
+/* ---------- словарь: все слова марафона ---------- */
+function collectWords(){
+  var L = lang(); if(!L) return [];
+  var map = {};
+  Object.keys(L.days).sort().forEach(function(k){
+    var r = L.days[k];
+    (r.words||[]).forEach(function(w){ if(w) map[w] = { w:w, d:k, done:!!r.done }; });
+  });
+  return Object.keys(map).map(function(w){ return map[w]; }).sort(function(a,b){ return a.d < b.d ? 1 : -1; });
+}
+function renderVocab(q){
+  var L = lang(); if(!L) return;
+  var all = collectWords();
+  var ql = (q||"").toLowerCase();
+  var list = $("v-list"); list.innerHTML = "";
+  $("v-info").textContent = "Слов в словаре: " + all.length + " · язык: " + L.name;
+  var shown = all.filter(function(x){ return !ql || x.w.toLowerCase().indexOf(ql) !== -1; });
+  if(!shown.length){
+    list.innerHTML = '<p class="pick-hint">Пока пусто — вводи слова в дневных отметках, и они накопятся здесь.</p>';
+    return;
+  }
+  shown.forEach(function(x){
+    var row = document.createElement("div"); row.className = "vrow";
+    var left = document.createElement("span"); left.innerHTML = '<b>'+esc(x.w)+'</b> <span class="meta">'+fmtDate(parseKey(x.d))+(x.done?"":" · черновик")+'</span>';
+    var a = document.createElement("a"); a.className = "wgo" + (L.code?"":" off"); a.textContent = "↗"; a.target = "_blank"; a.rel = "noopener"; a.title = "Открыть в Викисловаре";
+    if(L.code) a.href = "https://"+L.code+".wiktionary.org/wiki/"+encodeURIComponent(x.w);
+    row.appendChild(left); row.appendChild(a);
+    list.appendChild(row);
+  });
+}
+$("btn-vocab").addEventListener("click", function(){ if(!lang()) return; renderVocab(""); $("v-search").value = ""; showModal($("vmodal")); });
+$("v-close").addEventListener("click", function(){ hideModal($("vmodal")); });
+$("v-search").addEventListener("input", function(){ renderVocab($("v-search").value); });
+
+/* ---------- тренажёр: слово с пропусками ---------- */
+var drill = { queue: [], idx: 0, good: 0, again: 0, hints: 0, streak: 0, best: 0, initial: 0 };
+function hideModal(el){
+  if(el._hc) clearTimeout(el._hc);
+  el.classList.add("closing");
+  el._hc = setTimeout(function(){ el.classList.add("hidden"); el.classList.remove("closing"); }, 180);
+}
+function showModal(el){
+  if(!el) return;
+  if(el._hc){ clearTimeout(el._hc); el._hc = null; }
+  el.classList.remove("closing","hidden");
+}
+function makeHoles(word){
+  var ch = word.split(""), idxs = [];
+  for(var i=0;i<ch.length;i++) if(!/\s/.test(ch[i])) idxs.push(i);
+  if(!idxs.length) return {};
+  var nHoles;
+  if(idxs.length <= 2) nHoles = 1;
+  else if(idxs.length <= 4) nHoles = 1 + (Math.random()<0.4?1:0);
+  else if(idxs.length <= 7) nHoles = Math.random()<0.5?1:2;
+  else nHoles = 2 + (Math.random()<0.45?1:0);
+  nHoles = Math.min(nHoles, idxs.length);
+  for(var k=idxs.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=idxs[k]; idxs[k]=idxs[j]; idxs[j]=t; }
+  var hidden = {};
+  idxs.slice(0,nHoles).forEach(function(x){ hidden[x] = true; });
+  return hidden;
+}
+function renderDrill(word){
+  var line = $("t-line"); line.innerHTML = "";
+  var hidden = makeHoles(word);
+  word.split("").forEach(function(chr, i){
+    if(hidden[i]){
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.className = "dslot"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.maxLength = 1; inp.dataset.exp = chr;
+      line.appendChild(inp);
+    } else {
+      var sp = document.createElement("span"); sp.className = "dch"; sp.textContent = chr;
+      line.appendChild(sp);
+    }
+  });
+  var first = line.querySelector(".dslot");
+  if(first) first.focus();
+}
+function showDrillCard(){
+  if(drill.idx >= drill.queue.length){
+    $("t-line").innerHTML = '<span class="dch">Сессия завершена</span>';
+    $("t-info").textContent = "Слов: " + drill.initial + " · верных проходов: " + drill.good + " · с ошибкой: " + drill.again + " · подсказок: " + drill.hints + " · лучшая серия: " + drill.best;
+    $("t-note").textContent = "Слова остаются в словаре — заходи снова.";
+    $("t-actions").classList.add("hidden");
+    return;
+  }
+  var c = drill.queue[drill.idx];
+  $("t-info").textContent = "Карточка " + (drill.idx+1) + " из " + drill.queue.length + " · серия: " + drill.streak + " · ошибок: " + drill.again;
+  $("t-note").textContent = "";
+  $("t-actions").classList.remove("hidden");
+  renderDrill(c.w);
+}
+function nextDrill(){
+  var line = $("t-line");
+  line.classList.remove("win","fail");
+  line.querySelectorAll(".dslot").forEach(function(i){ i.classList.remove("good","bad"); });
+  drill.idx++;
+  showDrillCard();
+}
+function checkDrill(){
+  var c = drill.queue[drill.idx];
+  if(!c) return;
+  var inputs = Array.prototype.slice.call($("t-line").querySelectorAll(".dslot"));
+  if(inputs.some(function(i){ return !i.value.trim(); })) return;
+  var ok = inputs.every(function(i){ return i.value.trim() === i.dataset.exp; });
+  if(ok){
+    drill.good++; drill.streak++; if(drill.streak > drill.best) drill.best = drill.streak;
+    inputs.forEach(function(i){ i.classList.add("good"); });
+    $("t-line").classList.add("win");
+    $("t-note").textContent = "Верно!";
+    confetti(innerWidth/2, innerHeight/2, 14);
+    setTimeout(nextDrill, 700);
+  } else {
+    drill.again++; drill.streak = 0;
+    inputs.forEach(function(i){ i.classList.add(i.value.trim() === i.dataset.exp ? "good" : "bad"); });
+    $("t-line").classList.add("fail");
+    $("t-note").textContent = "Было: " + c.w;
+    logDrillError(c.w);
+    drill.queue.push(c);
+    setTimeout(nextDrill, 1400);
+  }
+}
+$("btn-drill").addEventListener("click", function(){
+  var all = collectWords();
+  if(!all.length){ alert("Сначала добавь слова в дневных отметках — тренажёр тренирует твою личную коллекцию."); return; }
+  startDrill(all.map(function(x){ return x.w; }));
+});
+function startDrill(pool){
+  var shuffled = pool.slice();
+  for(var i=shuffled.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=t; }
+  drill.queue = shuffled.map(function(w){ return {w:w}; }).slice(0, Math.min(10, shuffled.length));
+  drill.initial = drill.queue.length;
+  drill.good = 0; drill.again = 0; drill.hints = 0; drill.streak = 0; drill.best = 0; drill.idx = 0;
+  showModal($("tmodal"));
+  showDrillCard();
+}
+$("t-line").addEventListener("input", function(e){
+  var t = e.target;
+  if(!t.classList.contains("dslot")) return;
+  t.classList.remove("good","bad");
+  $("t-line").classList.remove("win","fail");
+  $("t-note").textContent = "";
+  var all = Array.prototype.slice.call($("t-line").querySelectorAll(".dslot"));
+  if(all.length > 1){
+    var pos = all.indexOf(t);
+    var nxt = null;
+    for(var i=pos+1;i<all.length;i++){ if(!all[i].value.trim()){ nxt = all[i]; break; } }
+    if(nxt && t.value.trim()) nxt.focus();
+  }
+  if(all.length && all.every(function(i){ return i.value.trim(); })) setTimeout(checkDrill, 90);
+});
+$("t-show").addEventListener("click", function(){
+  var c = drill.queue[drill.idx];
+  if(!c) return;
+  drill.hints++;
+  $("t-note").textContent = "Полное слово: " + c.w;
+  setTimeout(function(){ if($("t-note").textContent.indexOf("Полное слово:") === 0) $("t-note").textContent = ""; }, 2500);
+});
+$("t-skip").addEventListener("click", function(){
+  var c = drill.queue[drill.idx];
+  if(!c) return;
+  drill.again++; drill.streak = 0;
+  logDrillError(c.w);
+  $("t-note").textContent = "Было: " + c.w;
+  drill.queue.push(c);
+  setTimeout(nextDrill, 900);
+});
+$("t-close").addEventListener("click", function(){ hideModal($("tmodal")); });
+
+/* ---------- Pro: подписка и платные функции ---------- */
+function isPro(){ var u = curUser(); return !!(u && u.pro); }
+function requirePro(){
+  if(isPro()) return true;
+  renderProState();
+  showModal($("pmodal"));
+  return false;
+}
+function renderProBadge(){
+  var u = curUser(); var b = $("btn-pro");
+  if(!b) return;
+  if(u && u.pro){ b.textContent = "Pro ✓"; b.classList.add("on"); }
+  else { b.textContent = "Pro"; b.classList.remove("on"); }
+}
+function renderProState(){
+  var u = curUser(); if(!u) return;
+  var st = $("p-status");
+  var onBtn = $("p-activate"), offBtn = $("p-off");
+  if(u.pro){
+    st.innerHTML = "Подписка активна (демо) с " + fmtDate(parseKey(u.proSince || iso(appToday()))) + ". Все Pro-функции открыты: отчёт в PDF, статистика по месяцам, разбор ошибок.";
+    if(onBtn) onBtn.classList.add("hidden");
+    if(offBtn) offBtn.classList.remove("hidden");
+  } else {
+    st.innerHTML = "Сейчас включён бесплатный тариф: трекер, словарь, тренажёр и базовая статистика доступны полностью. Экспорт отчёта, статистика по месяцам и разбор ошибок откроются с Pro.";
+    if(onBtn) onBtn.classList.remove("hidden");
+    if(offBtn) offBtn.classList.add("hidden");
+  }
+}
+$("btn-pro").addEventListener("click", function(){ if(!curUser()) return; renderProState(); showModal($("pmodal")); });
+$("p-activate").addEventListener("click", function(){
+  var u = curUser(); if(!u) return;
+  u.pro = true; u.proSince = iso(appToday());
+  saveApp(); renderProBadge(); hideModal($("pmodal"));
+  confetti(innerWidth/2, innerHeight/3, 40);
+});
+$("p-off").addEventListener("click", function(){
+  var u = curUser(); if(!u) return;
+  u.pro = false; saveApp(); renderProBadge(); renderProState();
+});
+$("p-close").addEventListener("click", function(){ hideModal($("pmodal")); });
+
+/* ---------- Pro: статистика по месяцам ---------- */
+function monthBuckets(){
+  var L = lang(); if(!L) return [];
+  var map = {};
+  Object.keys(L.days).forEach(function(k){
+    var r = L.days[k];
+    var mk = k.slice(0,7);
+    var b = map[mk] = map[mk] || {mk:mk, done:0, min:0, words:0};
+    if(r.done) b.done++;
+    b.min += (r.min || 0);
+    b.words += ((r.words || []).filter(Boolean)).length;
+  });
+  return Object.keys(map).sort().map(function(k){ return map[k]; }).slice(-12);
+}
+function renderMonths(){
+  var L = lang(); if(!L) return;
+  var bs = monthBuckets();
+  var chart = $("x-chart"); chart.innerHTML = "";
+  var info = $("x-info");
+  if(!bs.length){ info.textContent = "Пока нет отмеченных дней — статистика появится после первых занятий."; return; }
+  var maxDone = Math.max.apply(null, bs.map(function(b){ return b.done; }).concat([1]));
+  bs.forEach(function(b){
+    var col = document.createElement("div"); col.className = "xcol";
+    var bar = document.createElement("div"); bar.className = "xbar";
+    bar.style.height = Math.max(6, Math.round(100*b.done/maxDone)) + "%";
+    bar.title = MONTHS[+b.mk.slice(5)-1] + " " + b.mk.slice(0,4) + ": дней " + b.done + ", минут " + b.min + ", слов " + b.words;
+    col.appendChild(bar);
+    var lbl = document.createElement("span"); lbl.className = "xlbl"; lbl.textContent = MONTHS[+b.mk.slice(5)-1].slice(0,3).toLowerCase();
+    col.appendChild(lbl);
+    var val = document.createElement("span"); val.className = "xval"; val.textContent = b.done;
+    col.appendChild(val);
+    chart.appendChild(col);
+  });
+  var tot = bs.reduce(function(s,b){ return {d:s.d+b.done, m:s.m+b.min, w:s.w+b.words}; }, {d:0,m:0,w:0});
+  info.textContent = "За последние " + bs.length + " мес.: дней — " + tot.d + ", минут — " + tot.m + ", слов — " + tot.w + ".";
+}
+$("btn-months").addEventListener("click", function(){ if(!lang()) return; if(!requirePro()) return; renderMonths(); showModal($("xmodal")); });
+$("x-close").addEventListener("click", function(){ hideModal($("xmodal")); });
+
+/* ---------- Pro: разбор ошибок ---------- */
+function logDrillError(w){
+  var L = lang(); if(!L || !w) return;
+  L.drill = L.drill || {};
+  var r = L.drill[w] || {n:0};
+  r.n++; r.d = iso(appToday());
+  L.drill[w] = r;
+  saveApp();
+}
+function renderErrors(){
+  var L = lang(); if(!L) return;
+  var d = L.drill || {};
+  var arr = Object.keys(d).map(function(w){ return {w:w, n:d[w].n, dd:d[w].d}; }).sort(function(a,b){ return b.n-a.n; }).slice(0,20);
+  var list = $("e-list"); list.innerHTML = "";
+  if(!arr.length){
+    list.innerHTML = '<p class="pick-hint">Ошибок пока не зафиксировано. Пройди тренажёр — здесь появятся слова, которые чаще всего не даются.</p>';
+    $("e-drill").classList.add("hidden");
+    return;
+  }
+  $("e-drill").classList.remove("hidden");
+  arr.forEach(function(x){
+    var row = document.createElement("div"); row.className = "erow";
+    row.innerHTML = '<b>'+esc(x.w)+'</b><span class="meta">ошибок: '+x.n+' · последний раз: '+fmtDate(parseKey(x.dd))+'</span>';
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "ghost"; btn.textContent = "Отработать";
+    btn.addEventListener("click", function(){ startDrill([x.w]); hideModal($("emodal")); });
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+$("btn-errors").addEventListener("click", function(){ if(!lang()) return; if(!requirePro()) return; renderErrors(); showModal($("emodal")); });
+$("e-drill").addEventListener("click", function(){
+  var L = lang(); if(!L) return;
+  var d = L.drill || {};
+  var arr = Object.keys(d).map(function(w){ return {w:w, n:d[w].n}; }).sort(function(a,b){ return b.n-a.n; }).map(function(x){ return x.w; });
+  if(!arr.length) return;
+  hideModal($("emodal"));
+  startDrill(arr);
+});
+$("e-close").addEventListener("click", function(){ hideModal($("emodal")); });
+
+/* ---------- Pro: отчёт в PDF ---------- */
+function buildReport(){
+  var L = lang(), u = curUser(); if(!L) return;
+  var rep = $("print-report"); if(!rep) return;
+  var keys = Object.keys(L.days).filter(function(k){ return L.days[k].done; }).sort();
+  var startD = parseKey(L.mStart), endD = new Date(startD); endD.setDate(endD.getDate()+L.mLen-1);
+  var inM = keys.filter(function(k){ var d = parseKey(k); return d >= startD && d <= endD; });
+  var mins = keys.reduce(function(s,k){ return s + (L.days[k].min||0); }, 0);
+  var words = collectWords().length;
+  var monthRows = monthBuckets().map(function(b){
+    return '<tr><td>'+MONTHS[+b.mk.slice(5)-1]+' '+b.mk.slice(0,4)+'</td><td>'+b.done+'</td><td>'+b.min+'</td><td>'+b.words+'</td></tr>';
+  }).join("");
+  var wl = collectWords().map(function(x){ return '<li>'+esc(x.w)+' — '+fmtDate(parseKey(x.d))+'</li>'; }).join("");
+  rep.innerHTML =
+    '<h1>Марафон языков — отчёт</h1>'+
+    '<p class="rm">Профиль: '+esc(u.name||app.session)+' · Язык: '+esc(L.name)+' · Марафон: '+L.mLen+' дн. ('+fmtDate(startD)+' — '+fmtDate(endD)+')</p>'+
+    '<p class="rm">Отчёт сформирован: '+fmtDate(appToday())+(u.pro ? ' · Pro' : '')+'</p>'+
+    '<h2>Итоги</h2>'+
+    '<table class="rt"><tr><th>Дней из марафона</th><th>Минут</th><th>Слов в словаре</th></tr>'+
+    '<tr><td>'+inM.length+' / '+L.mLen+'</td><td>'+mins+'</td><td>'+words+'</td></tr></table>'+
+    '<h2>По месяцам</h2>'+
+    '<table class="rt"><tr><th>Месяц</th><th>Дней</th><th>Минут</th><th>Слов</th></tr>'+(monthRows||'<tr><td colspan="4">—</td></tr>')+'</table>'+
+    '<h2>Словарь</h2><ol class="rw">'+(wl||'<li>пока пусто</li>')+'</ol>'+
+    '<p class="pf">Марафон языков · локальный трекер · данные хранятся в браузере</p>';
+}
+$("btn-report").addEventListener("click", function(){
+  if(!lang()) return;
+  if(!requirePro()) return;
+  buildReport();
+  try{ window.print(); }catch(e){}
+});
+
+/* ---------- тема и цвет ---------- */
+$("btn-theme").addEventListener("click", function(e){ e.stopPropagation(); $("themepanel").classList.toggle("hidden"); });
+$("themepanel").addEventListener("click", function(e){
+  var el = e.target;
+  if(el.dataset.theme){ app.theme = el.dataset.theme; }
+  else if(el.dataset.accent){ app.accent = el.dataset.accent; }
+  else return;
+  saveApp(); applyTheme();
+});
+document.addEventListener("click", function(e){
+  var p = $("themepanel");
+  if(!p.classList.contains("hidden") && !p.contains(e.target) && e.target !== $("btn-theme")) p.classList.add("hidden");
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ hideModal(mModal); hideModal($("zmodal")); hideModal($("amodal")); hideModal($("vmodal")); hideModal($("tmodal")); hideModal($("pmodal")); hideModal($("xmodal")); hideModal($("emodal")); $("themepanel").classList.add("hidden"); }
+});
+
+/* ---------- админка ---------- */
+$("btn-admin").addEventListener("click", function(){
+  if(!isAdmin()) return;
+  renderAdmin(); showModal($("amodal"));
+});
+$("a-close").addEventListener("click", function(){ hideModal($("amodal")); });
+function renderAdmin(){
+  var t = appToday();
+  $("sim-note").innerHTML = (app.timeOffset||0) === 0
+    ? "Сейчас используется реальная дата: <b>"+fmtDate(t)+"</b>."
+    : "<b>Виртуальное сегодня: "+fmtDate(t)+"</b> · реально: "+fmtDate(new Date(Date.now()))+" (сдвиг "+((app.timeOffset>0?"+":"")+app.timeOffset+" дн)");
+  $("t-date").value = iso(t);
+  var box = $("adm-users"); box.innerHTML = "";
+  Object.keys(app.users).forEach(function(nm){
+    var u = app.users[nm];
+    var row = document.createElement("div"); row.className = "urec";
+    var langsInfo = Object.keys(u.langs||{}).map(function(id){ return u.langs[id].name+" "+Object.keys(u.langs[id].days).filter(function(k){return u.langs[id].days[k].done;}).length+"/"+u.langs[id].mLen; }).join(", ") || "нет языков";
+    row.innerHTML = '<span><b>'+esc(nm)+'</b>'+(u.admin?' <span class="badge-admin">админ</span>':'')+'<br><span class="meta">'+esc(langsInfo)+'</span></span>';
+    var b = document.createElement("button"); b.type = "button"; b.className = "ghost";
+    if(nm === app.session){ b.textContent = "это ты"; b.disabled = true; b.style.opacity = .5; }
+    else {
+      b.textContent = u.admin ? "Снять админа" : "Сделать админом";
+      b.addEventListener("click", function(){ u.admin = !u.admin; saveApp(); renderAdmin(); });
+    }
+    row.appendChild(b); box.appendChild(row);
+  });
+  var bytes = (localStorage.getItem(APP_KEY)||"").length;
+  $("db-size").textContent = Math.round(bytes/102.4)/10 + " КиБ";
+}
+document.querySelectorAll(".timebox [data-shift]").forEach(function(b){
+  b.addEventListener("click", function(){ app.timeOffset = (app.timeOffset||0) + parseInt(b.dataset.shift,10); saveApp(); buildMonth(curY, curM); refreshStats(); renderWeeks(); renderAdmin(); });
+});
+$("t-reset").addEventListener("click", function(){ app.timeOffset = 0; saveApp(); buildMonth(curY, curM); refreshStats(); renderWeeks(); renderAdmin(); });
+$("t-set").addEventListener("click", function(){
+  var v = $("t-date").value; if(!v) return;
+  var dp = v.split("-");
+  var target = new Date(+dp[0], +dp[1]-1, +dp[2]);
+  var today = new Date(Date.now());
+  app.timeOffset = Math.round((new Date(target.getFullYear(),target.getMonth(),target.getDate()) - new Date(today.getFullYear(),today.getMonth(),today.getDate()))/86400000);
+  saveApp(); buildMonth(curY, curM); refreshStats(); renderWeeks(); renderAdmin();
+});
+$("db-export").addEventListener("click", function(){
+  var blob = new Blob([JSON.stringify(app, null, 2)], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lang-tracker-db.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+$("db-import").addEventListener("change", function(e){
+  var f = e.target.files && e.target.files[0]; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try{
+      var data = JSON.parse(rd.result);
+      if(!data || typeof data !== "object" || !data.users){ alert("Некорректный файл базы."); return; }
+      app = data; saveApp(); applyTheme(); enterApp();
+      alert("База импортирована.");
+    }catch(err){ alert("Не удалось прочитать JSON."); }
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- запуск ---------- */
+try{ var saved = JSON.parse(localStorage.getItem(APP_KEY)||"null"); if(saved && saved.users) app = saved; }catch(e){}
+(function boot(){
+  try{
+    buildPickGrid(); buildLenChips(); authMode(false); applyTheme(); initParticles();
+    if($("ver-line")) $("ver-line").textContent = "версия 9 · скрипт работает";
+    if(app.session && app.users[app.session]) enterApp();
+  }catch(err){
+    if($("ver-line")) $("ver-line").textContent = "Ошибка запуска: " + err.message;
+    if($("auth-err")) $("auth-err").textContent = "Не удалось инициализировать страницу: " + err.message;
+  }
+})();
+})();
+</script>
+</body>
+</html>
